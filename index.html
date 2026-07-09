@@ -1,0 +1,1765 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>講師台帳 | Instructor Dispatch Ledger</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Special+Elite&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#E8E2D0;
+    --paper-dark:#DAD1B5;
+    --ink:#22314A;
+    --ink-light:#3D4C68;
+    --red:#B33A3A;
+    --red-dark:#8B2C2C;
+    --mustard:#C08A2E;
+    --green:#4B6B4F;
+    --muted:#7A7263;
+    --card:#FBF8F1;
+    --white:#FFFFFF;
+    --font-display:'Special Elite', monospace;
+    --font-body:'Inter', sans-serif;
+    --font-mono:'IBM Plex Mono', monospace;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    font-family:var(--font-body);
+    color:var(--ink);
+    background-color:var(--paper);
+    background-image:
+      radial-gradient(circle, rgba(34,49,74,0.06) 1px, transparent 1px);
+    background-size:22px 22px;
+    min-height:100vh;
+    padding-bottom:80px;
+  }
+
+  /* ---------- Header / Letterhead ---------- */
+  .airmail-stripe{
+    height:9px;
+    background:repeating-linear-gradient(135deg,
+      var(--red) 0 14px, #fff 14px 28px, var(--ink) 28px 42px, #fff 42px 56px);
+  }
+  header.letterhead{
+    background:var(--ink);
+    color:var(--paper);
+    padding:28px 32px 22px;
+    position:relative;
+    overflow:hidden;
+  }
+  header.letterhead::after{
+    content:"";
+    position:absolute; inset:0;
+    background:linear-gradient(160deg, rgba(255,255,255,0.04), transparent 40%);
+    pointer-events:none;
+  }
+  .header-top{
+    display:flex; justify-content:space-between; align-items:flex-start; gap:20px; flex-wrap:wrap;
+  }
+  .brand h1{
+    font-family:var(--font-display);
+    font-size:clamp(1.5rem, 3vw, 2.15rem);
+    margin:0 0 6px;
+    letter-spacing:0.5px;
+  }
+  .brand p{
+    margin:0; font-size:0.85rem; color:#C9D1DE; max-width:480px; line-height:1.5;
+  }
+  .par-avion{
+    font-family:var(--font-display);
+    font-size:0.68rem;
+    border:2px solid var(--paper);
+    padding:6px 10px;
+    letter-spacing:2px;
+    transform:rotate(-3deg);
+    white-space:nowrap;
+  }
+  .lang-toggle{ display:flex; gap:4px; }
+  .lang-btn{
+    font-family:var(--font-body); font-size:0.72rem; font-weight:600;
+    padding:6px 12px; border-radius:14px; border:1px solid rgba(255,255,255,0.35);
+    background:transparent; color:#C9D1DE; cursor:pointer;
+  }
+  .lang-btn.active{ background:var(--paper); color:var(--ink); border-color:var(--paper); }
+  .stats-row{
+    display:flex; gap:14px; margin-top:20px; flex-wrap:wrap;
+  }
+  .stat-stamp{
+    background:rgba(255,255,255,0.06);
+    border:1px dashed rgba(255,255,255,0.35);
+    border-radius:6px;
+    padding:8px 14px;
+    min-width:110px;
+  }
+  .stat-stamp .num{
+    font-family:var(--font-mono); font-size:1.3rem; font-weight:600; line-height:1;
+  }
+  .stat-stamp .label{
+    font-size:0.68rem; color:#B9C2D1; margin-top:4px; letter-spacing:0.3px;
+  }
+
+  /* ---------- Toolbar ---------- */
+  .container{ max-width:1180px; margin:0 auto; padding:0 24px; }
+  .toolbar{
+    margin-top:26px;
+    display:flex; gap:14px; flex-wrap:wrap; align-items:center; justify-content:space-between;
+  }
+  .toolbar-left{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+  .search-box{
+    display:flex; align-items:center; gap:8px;
+    background:var(--card); border:1px solid var(--paper-dark);
+    border-radius:8px; padding:9px 14px; min-width:220px;
+  }
+  .search-box input{
+    border:none; outline:none; background:transparent; font-family:var(--font-body);
+    font-size:0.88rem; width:100%; color:var(--ink);
+  }
+  select.filter-select{
+    font-family:var(--font-body); font-size:0.85rem; padding:9px 12px;
+    border:1px solid var(--paper-dark); border-radius:8px; background:var(--card); color:var(--ink);
+    cursor:pointer;
+  }
+  .tabs{ display:flex; gap:4px; }
+  .tab-btn{
+    font-family:var(--font-display); font-size:0.72rem; letter-spacing:0.5px;
+    padding:9px 14px 7px; border:1px solid var(--paper-dark); border-bottom:none;
+    background:var(--paper-dark); color:var(--muted); cursor:pointer;
+    border-radius:6px 6px 0 0; position:relative; top:1px;
+  }
+  .tab-btn.active{
+    background:var(--card); color:var(--ink); border-bottom:1px solid var(--card);
+  }
+  .btn-primary{
+    font-family:var(--font-display); font-size:0.8rem; letter-spacing:0.5px;
+    background:var(--red); color:#fff; border:none; padding:11px 18px;
+    border-radius:8px; cursor:pointer; box-shadow:0 3px 0 var(--red-dark);
+    transition:transform .12s ease;
+  }
+  .btn-primary:active{ transform:translateY(2px); box-shadow:0 1px 0 var(--red-dark); }
+
+  /* ---------- Card grid ---------- */
+  .card-grid{
+    margin-top:22px;
+    display:grid;
+    grid-template-columns:repeat(auto-fill, minmax(280px, 1fr));
+    gap:22px;
+    padding-bottom:10px;
+  }
+  .card{
+    background:var(--card);
+    border-radius:4px;
+    padding:18px 18px 16px;
+    position:relative;
+    box-shadow:0 1px 0 #fff inset, 0 10px 22px -12px rgba(34,49,74,0.45);
+    border:1px solid rgba(34,49,74,0.08);
+    transition:transform .18s ease, box-shadow .18s ease;
+  }
+  .card:nth-child(odd){ transform:rotate(-0.6deg); }
+  .card:nth-child(even){ transform:rotate(0.5deg); }
+  .card:hover{ transform:rotate(0deg) translateY(-3px); box-shadow:0 16px 30px -14px rgba(34,49,74,0.5); }
+
+  .card-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+  .name-block h3{ margin:0 0 2px; font-size:1.08rem; font-weight:700; }
+  .name-block .country{ font-size:0.8rem; color:var(--muted); }
+  .postmark{
+    width:58px; height:58px; border-radius:50%;
+    border:2px dashed currentColor;
+    display:flex; align-items:center; justify-content:center; text-align:center;
+    font-family:var(--font-display); font-size:0.56rem; line-height:1.15;
+    transform:rotate(-9deg); flex:none; padding:4px;
+  }
+  .status-active{ color:var(--green); }
+  .status-leave{ color:var(--mustard); }
+  .status-inactive{ color:var(--red); }
+
+  .tag-row{ display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 10px; }
+  .tag{
+    font-size:0.68rem; font-family:var(--font-mono);
+    background:var(--paper); border:1px solid var(--paper-dark);
+    color:var(--ink-light); padding:3px 8px; border-radius:12px;
+  }
+  .card hr{
+    border:none; border-top:1px dashed var(--paper-dark); margin:12px 0;
+  }
+  .info-line{
+    font-size:0.8rem; color:var(--ink-light); display:flex; justify-content:space-between; margin:5px 0;
+  }
+  .info-line span.v{ font-family:var(--font-mono); font-weight:600; color:var(--ink); }
+  .days-row{ display:flex; gap:4px; margin-top:10px; }
+  .day-pill{
+    width:24px; height:24px; border-radius:50%; font-size:0.62rem;
+    display:flex; align-items:center; justify-content:center;
+    font-family:var(--font-mono); color:var(--muted); border:1px solid var(--paper-dark);
+  }
+  .day-pill.on{ background:var(--ink); color:#fff; border-color:var(--ink); }
+
+  .schedule-block{ margin-top:12px; }
+  .schedule-title{
+    font-family:var(--font-display); font-size:0.62rem; letter-spacing:0.5px;
+    color:var(--muted); margin-bottom:6px;
+  }
+  .schedule-list{ display:flex; flex-direction:column; gap:5px; max-height:180px; overflow-y:auto; }
+  .schedule-item{
+    display:flex; justify-content:space-between; align-items:flex-start;
+    background:var(--paper); border:1px solid var(--paper-dark); border-radius:6px;
+    padding:6px 9px; font-size:0.72rem;
+  }
+  .schedule-item .sched-info{ font-family:var(--font-mono); color:var(--ink-light); display:flex; flex-direction:column; gap:1px; }
+  .schedule-item .sched-branch{ font-family:var(--font-body); font-weight:600; color:var(--ink); margin-right:6px; }
+  .schedule-item .sched-line{ font-size:0.68rem; }
+  .schedule-item .del-lesson{
+    cursor:pointer; color:var(--red-dark); font-weight:700; border:none; background:none;
+    font-size:0.85rem; padding:0 2px; line-height:1;
+  }
+  .schedule-empty{ font-size:0.72rem; color:var(--muted); font-style:italic; }
+  .schedule-add-row{ display:flex; gap:8px; flex-wrap:wrap; margin-bottom:10px; align-items:center; }
+  .schedule-add-row select, .schedule-add-row input{
+    font-family:var(--font-body); font-size:0.82rem; padding:8px 10px;
+    border:1px solid var(--paper-dark); border-radius:6px; background:#fff; color:var(--ink);
+  }
+  .schedule-add-row select{ flex:1; min-width:110px; }
+  .schedule-add-row input[type="date"]{ flex:1; min-width:135px; }
+  .schedule-add-row input[type="time"]{ width:96px; }
+  .schedule-add-row .time-sep{ font-size:0.8rem; color:var(--muted); }
+  .schedule-add-row .time-label{
+    font-family:var(--font-body); font-size:0.76rem; font-weight:600; color:var(--ink-light);
+    min-width:88px;
+  }
+  .btn-add-lesson{
+    font-family:var(--font-body); font-weight:600; font-size:0.8rem;
+    background:var(--ink); color:#fff; border:none; padding:8px 14px;
+    border-radius:6px; cursor:pointer;
+  }
+  .btn-add-lesson.editing{ background:var(--mustard); }
+  .btn-cancel-edit{
+    font-family:var(--font-body); font-weight:600; font-size:0.78rem;
+    background:none; color:var(--muted); border:1px solid var(--paper-dark);
+    padding:8px 12px; border-radius:6px; cursor:pointer;
+  }
+  .schedule-item{ cursor:pointer; }
+  .schedule-item:hover{ background:var(--paper-dark); }
+  .schedule-item.editing{ outline:2px solid var(--mustard); }
+  .sched-hours{ font-size:0.66rem; color:var(--muted); margin-left:6px; }
+
+  .card-actions{ display:flex; gap:8px; margin-top:14px; }
+  .icon-btn{
+    flex:1; font-family:var(--font-body); font-size:0.75rem; font-weight:600;
+    padding:7px 0; border-radius:6px; border:1px solid var(--paper-dark); cursor:pointer;
+    background:var(--paper); color:var(--ink-light);
+  }
+  .icon-btn:hover{ background:var(--paper-dark); }
+  .icon-btn.danger{ color:var(--red-dark); }
+
+  /* ---------- View toggle ---------- */
+  .view-toggle{ display:flex; gap:8px; margin-top:18px; }
+  .view-btn{
+    font-family:var(--font-display); font-size:0.75rem; letter-spacing:0.5px;
+    padding:8px 16px; border-radius:16px; border:1px solid var(--paper-dark);
+    background:var(--card); color:var(--muted); cursor:pointer;
+  }
+  .view-btn.active{ background:var(--ink); color:#fff; border-color:var(--ink); }
+
+  /* ---------- Calendar ---------- */
+  .calendar-wrap{ margin-top:20px; }
+  .calendar-nav{
+    display:flex; align-items:center; gap:12px; margin-bottom:14px;
+  }
+  .cal-nav-btn{
+    background:var(--card); border:1px solid var(--paper-dark); border-radius:6px;
+    width:34px; height:34px; cursor:pointer; font-size:0.9rem; color:var(--ink);
+  }
+  .cal-month-label{
+    font-family:var(--font-display); font-size:1.1rem; color:var(--ink); min-width:140px;
+  }
+  .cal-today-btn{
+    margin-left:auto; font-family:var(--font-body); font-size:0.78rem; font-weight:600;
+    background:#fff; border:1px solid var(--paper-dark); border-radius:6px; padding:7px 14px; cursor:pointer;
+    color:var(--ink-light);
+  }
+  .calendar-weekdays{
+    display:grid; grid-template-columns:repeat(7,1fr); gap:8px; margin-bottom:6px;
+  }
+  .calendar-weekdays div{
+    text-align:center; font-family:var(--font-mono); font-size:0.72rem; color:var(--muted); font-weight:600;
+  }
+  .calendar-grid{
+    display:grid; grid-template-columns:repeat(7,1fr); gap:8px;
+  }
+  .cost-summary{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
+  .cost-card{
+    background:var(--card); border:1px solid var(--paper-dark); border-left:4px solid var(--ink-light);
+    border-radius:8px; padding:9px 16px; min-width:118px;
+  }
+  .cost-card .branch-name{ font-size:0.72rem; font-weight:700; color:var(--ink); margin-bottom:3px; }
+  .cost-card .cost-value{ font-family:var(--font-mono); font-size:1.05rem; font-weight:700; color:var(--ink); }
+  .cost-card .lesson-count{ font-size:0.63rem; color:var(--muted); margin-top:2px; }
+  .cost-card.total{ background:var(--ink); border-left-color:var(--red); }
+  .cost-card.total .branch-name, .cost-card.total .cost-value, .cost-card.total .lesson-count{ color:#fff; }
+  .cost-card.total .lesson-count{ color:#C9D1DE; }
+
+  .day-cell{
+    background:var(--card); border:1px solid rgba(34,49,74,0.1); border-radius:6px;
+    min-height:126px; padding:6px 6px 8px; display:flex; flex-direction:column; gap:4px;
+    position:relative;
+  }
+  .day-cell.other-month{ background:rgba(255,255,255,0.35); opacity:0.5; }
+  .day-cell.today{ border:2px solid var(--red); }
+  .day-num{
+    font-family:var(--font-mono); font-size:0.75rem; font-weight:600; color:var(--ink-light);
+    display:flex; justify-content:space-between; align-items:center;
+  }
+  .day-add-btn{
+    background:none; border:none; color:var(--muted); font-size:0.85rem; cursor:pointer; line-height:1;
+    padding:0 2px;
+  }
+  .day-add-btn:hover{ color:var(--red); }
+  .day-lessons{ display:flex; flex-direction:column; gap:4px; overflow-y:auto; flex:1; }
+  .lesson-chip{
+    font-size:0.64rem; border-radius:4px; padding:4px 5px; cursor:pointer;
+    border-left:4px solid var(--ink-light); background:rgba(34,49,74,0.06);
+  }
+  .lesson-chip:hover{ filter:brightness(0.94); }
+  .lesson-chip .chip-branch-row{
+    display:flex; justify-content:space-between; align-items:center; gap:4px;
+  }
+  .lesson-chip .chip-branch{
+    font-family:var(--font-display); font-weight:700; font-size:0.62rem; letter-spacing:0.2px;
+    overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  }
+  .lesson-chip .chip-del{
+    border:none; background:none; color:var(--red-dark); font-size:0.68rem; cursor:pointer; flex:none;
+  }
+  .lesson-chip .chip-sub{
+    font-family:var(--font-mono); font-size:0.62rem; color:var(--ink-light); overflow:hidden;
+    text-overflow:ellipsis; white-space:nowrap; margin-top:1px;
+  }
+  .lesson-chip.branch-koenji{ border-left-color:var(--red); background:rgba(179,58,58,0.12); }
+  .lesson-chip.branch-koenji .chip-branch{ color:var(--red-dark); }
+  .lesson-chip.branch-nakano{ border-left-color:var(--mustard); background:rgba(192,138,46,0.14); }
+  .lesson-chip.branch-nakano .chip-branch{ color:#8a611f; }
+  .lesson-chip.branch-hiyoshi{ border-left-color:var(--green); background:rgba(75,107,79,0.13); }
+  .lesson-chip.branch-hiyoshi .chip-branch{ color:var(--green); }
+  .lesson-chip.branch-kuramae{ border-left-color:var(--ink-light); background:rgba(61,76,104,0.12); }
+  .lesson-chip.branch-kuramae .chip-branch{ color:var(--ink-light); }
+
+  @media (max-width:700px){
+    .calendar-weekdays div{ font-size:0.6rem; }
+    .day-cell{ min-height:96px; }
+    .cost-summary{ gap:6px; }
+    .cost-card{ min-width:96px; padding:7px 10px; }
+  }
+
+  .empty-state{
+    text-align:center; padding:60px 20px; color:var(--muted);
+    font-family:var(--font-display); font-size:0.95rem;
+  }
+
+  /* ---------- Modal ---------- */
+  .overlay{
+    position:fixed; inset:0; background:rgba(34,49,74,0.55);
+    display:none; align-items:center; justify-content:center; padding:20px; z-index:50;
+  }
+  .overlay.show{ display:flex; }
+  .modal{
+    background:var(--card); width:100%; max-width:640px; border-radius:8px;
+    max-height:90vh; overflow-y:auto; box-shadow:0 30px 60px -20px rgba(0,0,0,0.5);
+  }
+  .modal-head{
+    background:var(--ink); color:var(--paper); padding:16px 22px;
+    display:flex; justify-content:space-between; align-items:center;
+    font-family:var(--font-display); font-size:1rem; letter-spacing:0.5px;
+  }
+  .modal-head button{
+    background:transparent; border:none; color:var(--paper); font-size:1.2rem; cursor:pointer;
+  }
+  .modal-body{ padding:22px; }
+  .form-row{ display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-bottom:14px; }
+  .form-row.full{ grid-template-columns:1fr; }
+  .field label{
+    display:block; font-size:0.72rem; font-weight:600; color:var(--muted);
+    margin-bottom:5px; letter-spacing:0.3px;
+  }
+  .field input, .field select, .field textarea{
+    width:100%; font-family:var(--font-body); font-size:0.88rem;
+    padding:9px 11px; border:1px solid var(--paper-dark); border-radius:6px;
+    background:#fff; color:var(--ink); outline:none;
+  }
+  .field textarea{ resize:vertical; min-height:64px; }
+  .checkbox-group{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chip-check{
+    font-size:0.76rem; padding:6px 11px; border-radius:14px; border:1px solid var(--paper-dark);
+    cursor:pointer; user-select:none; background:#fff; color:var(--ink-light);
+  }
+  .chip-check.checked{ background:var(--ink); color:#fff; border-color:var(--ink); }
+  .day-check{
+    width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    border:1px solid var(--paper-dark); cursor:pointer; font-size:0.75rem; background:#fff; color:var(--ink-light);
+  }
+  .day-check.checked{ background:var(--red); color:#fff; border-color:var(--red-dark); }
+  .modal-footer{
+    display:flex; justify-content:flex-end; gap:10px; margin-top:8px;
+  }
+  .btn-secondary{
+    font-family:var(--font-body); font-weight:600; font-size:0.85rem;
+    background:#fff; border:1px solid var(--paper-dark); color:var(--ink-light);
+    padding:10px 16px; border-radius:8px; cursor:pointer;
+  }
+
+  @media (max-width:560px){
+    .form-row{ grid-template-columns:1fr; }
+    header.letterhead{ padding:22px 18px 18px; }
+    .container{ padding:0 14px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="airmail-stripe"></div>
+<header class="letterhead">
+  <div class="header-top">
+    <div class="brand">
+      <h1>✈ 講師台帳 — Instructor Dispatch Ledger</h1>
+      <p data-i18n="header_subtitle">世界各地から届く講師たちの調書。プロフィール・稼働状況・スケジュールをここで一元管理します。</p>
+    </div>
+    <div style="display:flex; flex-direction:column; align-items:flex-end; gap:10px;">
+      <div class="par-avion">PAR AVION</div>
+      <div class="lang-toggle" id="langToggle">
+        <button class="lang-btn" data-lang="ja">日本語</button>
+        <button class="lang-btn" data-lang="en">English</button>
+      </div>
+    </div>
+  </div>
+  <div class="stats-row" id="statsRow"></div>
+</header>
+<div class="airmail-stripe"></div>
+
+<main class="container">
+  <div class="toolbar">
+    <div class="toolbar-left">
+      <div class="search-box">
+        <span>🔍</span>
+        <input type="text" id="searchInput" data-i18n-placeholder="search_placeholder" placeholder="氏名・出身国・メモで検索">
+      </div>
+      <div class="tabs" id="statusTabs"></div>
+      <select class="filter-select" id="specialtyFilter"></select>
+      <select class="filter-select" id="branchFilter"></select>
+    </div>
+    <div class="toolbar-right" style="display:flex; gap:10px;">
+      <button class="btn-secondary" id="bulkAddBtn" data-i18n="bulk_add_btn" style="font-family:var(--font-display); font-size:0.78rem; letter-spacing:0.5px;">📅 スケジュール一括登録</button>
+      <button class="btn-primary" id="addBtn" data-i18n="add_instructor_btn">＋ 講師を追加</button>
+    </div>
+  </div>
+
+  <div class="view-toggle" id="viewToggle">
+    <button class="view-btn active" data-view="calendar" data-i18n="view_calendar">🗓 カレンダー</button>
+    <button class="view-btn" data-view="list" data-i18n="view_list">📇 一覧</button>
+  </div>
+
+  <div class="card-grid" id="cardGrid"></div>
+  <div class="empty-state" id="emptyState" data-i18n="empty_state" style="display:none;">該当する講師は見つかりませんでした。</div>
+
+  <div class="calendar-wrap" id="calendarWrap" style="display:none;">
+    <div class="calendar-nav">
+      <button class="cal-nav-btn" id="prevMonthBtn">◀</button>
+      <div class="cal-month-label" id="calMonthLabel"></div>
+      <button class="cal-nav-btn" id="nextMonthBtn">▶</button>
+      <button class="cal-today-btn" id="todayBtn" data-i18n="today_btn">今日</button>
+    </div>
+    <div class="cost-summary" id="costSummary"></div>
+    <div class="calendar-weekdays" id="calendarWeekdays"></div>
+    <div class="calendar-grid" id="calendarGrid"></div>
+  </div>
+</main>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modal-head">
+      <span id="modalTitle" data-i18n="modal_add_instructor">講師を追加</span>
+      <button id="closeModalBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="instructorForm">
+        <div class="form-row">
+          <div class="field">
+            <label data-i18n="field_name">氏名 *</label>
+            <input type="text" id="f_name" required>
+          </div>
+          <div class="field">
+            <label data-i18n="field_country">出身国</label>
+            <input type="text" id="f_country" data-i18n-placeholder="field_country_placeholder" placeholder="例: アメリカ, イギリス">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label data-i18n="field_status">ステータス</label>
+            <select id="f_status">
+              <option value="active" data-i18n="status_active">稼働中</option>
+              <option value="leave" data-i18n="status_leave">休止中</option>
+              <option value="inactive" data-i18n="status_inactive">退職</option>
+            </select>
+          </div>
+          <div class="field">
+            <label data-i18n="field_rate">時給（円）</label>
+            <input type="number" id="f_rate" min="0" step="100" placeholder="例: 3000">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label data-i18n="field_email">メールアドレス</label>
+            <input type="email" id="f_email">
+          </div>
+          <div class="field">
+            <label data-i18n="field_phone">電話番号</label>
+            <input type="text" id="f_phone">
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label data-i18n="field_experience">経験年数</label>
+            <input type="number" id="f_experience" min="0" step="1">
+          </div>
+          <div class="field">
+            <label data-i18n="field_rating">評価</label>
+            <select id="f_rating">
+              <option value="5">★★★★★</option>
+              <option value="4">★★★★☆</option>
+              <option value="3">★★★☆☆</option>
+              <option value="2">★★☆☆☆</option>
+              <option value="1">★☆☆☆☆</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row full">
+          <div class="field">
+            <label data-i18n="field_specialties">専門分野（複数選択可）</label>
+            <div class="checkbox-group" id="specialtyGroup"></div>
+          </div>
+        </div>
+        <div class="form-row full">
+          <div class="field">
+            <label data-i18n="field_days">稼働可能曜日</label>
+            <div class="checkbox-group" id="dayGroup"></div>
+          </div>
+        </div>
+        <div class="form-row full">
+          <div class="field">
+            <label data-i18n="field_schedule">レッスンスケジュール（項目をクリックすると編集できます）</label>
+            <div class="schedule-add-row">
+              <select id="sched_branch"></select>
+              <input type="date" id="sched_date">
+            </div>
+            <div class="schedule-add-row">
+              <span class="time-label" data-i18n="label_class_time">授業開催時間</span>
+              <input type="time" id="sched_class_start" title="授業開始時間">
+              <span class="time-sep">〜</span>
+              <input type="time" id="sched_class_end" title="授業終了時間">
+            </div>
+            <div class="schedule-add-row">
+              <span class="time-label" data-i18n="label_work_time">講師勤務時間</span>
+              <input type="time" id="sched_work_start" title="勤務開始時間">
+              <span class="time-sep">〜</span>
+              <input type="time" id="sched_work_end" title="勤務終了時間">
+              <button type="button" class="btn-secondary" id="sched_copy_work_btn" data-i18n="copy_same_short" style="font-size:0.72rem; padding:6px 10px;">授業時間と同じ</button>
+            </div>
+            <div class="schedule-add-row">
+              <button type="button" class="btn-add-lesson" id="addLessonBtn" data-i18n="btn_add">追加</button>
+              <button type="button" class="btn-cancel-edit" id="cancelLessonEditBtn" data-i18n="btn_cancel" style="display:none;">キャンセル</button>
+            </div>
+            <div class="schedule-list" id="modalScheduleList"></div>
+          </div>
+        </div>
+        <div class="form-row full">
+          <div class="field">
+            <label data-i18n="field_notes">メモ</label>
+            <textarea id="f_notes" data-i18n-placeholder="field_notes_placeholder" placeholder="自己紹介や補足事項など"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="cancelBtn" data-i18n="btn_cancel">キャンセル</button>
+          <button type="submit" class="btn-primary" data-i18n="btn_save">保存する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="quickAddOverlay">
+  <div class="modal" style="max-width:420px;">
+    <div class="modal-head">
+      <span id="quickAddTitle" data-i18n="modal_add_lesson">レッスンを追加</span>
+      <button id="closeQuickAddBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="quickAddForm">
+        <div class="form-row full">
+          <div class="field">
+            <label data-i18n="field_date">日付</label>
+            <input type="date" id="qa_date" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label data-i18n="field_instructor">講師</label>
+            <select id="qa_instructor" required></select>
+          </div>
+          <div class="field">
+            <label data-i18n="field_branch">教室</label>
+            <select id="qa_branch"></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label data-i18n="field_class_start">授業開始時間</label>
+            <input type="time" id="qa_class_start" required>
+          </div>
+          <div class="field">
+            <label data-i18n="field_class_end">授業終了時間</label>
+            <input type="time" id="qa_class_end" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label data-i18n="field_work_start">勤務開始時間</label>
+            <input type="time" id="qa_work_start" required>
+          </div>
+          <div class="field">
+            <label data-i18n="field_work_end">勤務終了時間</label>
+            <input type="time" id="qa_work_end" required>
+          </div>
+        </div>
+        <div class="form-row full">
+          <button type="button" class="btn-secondary" id="qa_copy_work_btn" data-i18n="copy_same_long" style="font-size:0.72rem; padding:6px 10px;">勤務時間を授業時間と同じにする</button>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="qaDeleteBtn" data-i18n="btn_delete" style="display:none; margin-right:auto; color:var(--red-dark); border-color:var(--red-dark);">削除</button>
+          <button type="button" class="btn-secondary" id="qaCancelBtn" data-i18n="btn_cancel">キャンセル</button>
+          <button type="submit" class="btn-primary" id="qaSubmitBtn" data-i18n="btn_add_long">追加する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="bulkAddOverlay">
+  <div class="modal" style="max-width:560px;">
+    <div class="modal-head">
+      <span data-i18n="modal_bulk_add">スケジュール一括登録</span>
+      <button id="closeBulkAddBtn">✕</button>
+    </div>
+    <div class="modal-body">
+      <form id="bulkAddForm">
+        <div class="form-row">
+          <div class="field">
+            <label data-i18n="field_instructor_req">講師 *</label>
+            <select id="bulk_instructor" required></select>
+          </div>
+          <div class="field">
+            <label data-i18n="field_branch_req">教室 *</label>
+            <select id="bulk_branch"></select>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label data-i18n="field_start_date">開始日 *</label>
+            <input type="date" id="bulk_start_date" required>
+          </div>
+          <div class="field">
+            <label data-i18n="field_end_date">終了日 *</label>
+            <input type="date" id="bulk_end_date" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label data-i18n="field_class_start_req">授業開始時間 *</label>
+            <input type="time" id="bulk_class_start" required>
+          </div>
+          <div class="field">
+            <label data-i18n="field_class_end_req">授業終了時間 *</label>
+            <input type="time" id="bulk_class_end" required>
+          </div>
+        </div>
+        <div class="form-row">
+          <div class="field">
+            <label data-i18n="field_work_start_req">勤務開始時間 *</label>
+            <input type="time" id="bulk_work_start" required>
+          </div>
+          <div class="field">
+            <label data-i18n="field_work_end_req">勤務終了時間 *</label>
+            <input type="time" id="bulk_work_end" required>
+          </div>
+        </div>
+        <div class="form-row full">
+          <button type="button" class="btn-secondary" id="bulk_copy_work_btn" data-i18n="copy_same_long" style="font-size:0.72rem; padding:6px 10px;">勤務時間を授業時間と同じにする</button>
+        </div>
+        <div class="form-row full">
+          <div class="field">
+            <label data-i18n="field_target_days">対象曜日（何も選択しない場合は毎日登録されます）</label>
+            <div class="checkbox-group" id="bulkDayGroup"></div>
+          </div>
+        </div>
+        <div class="form-row full">
+          <div class="field">
+            <div id="bulkPreview" style="font-size:0.8rem; color:var(--ink-light); font-family:var(--font-mono);"></div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn-secondary" id="bulkCancelBtn" data-i18n="btn_cancel">キャンセル</button>
+          <button type="submit" class="btn-primary" data-i18n="btn_bulk_submit">まとめて登録する</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+const SPECIALTIES = ['日常会話','ビジネス英語','試験対策(TOEIC/IELTS)','子供向け','発音矯正','文法強化'];
+const DAYS = ['月','火','水','木','金','土','日'];
+const BRANCHES = ['高円寺園','中野園','日吉園','蔵前園'];
+const BRANCH_CLASS = {'高円寺園':'branch-koenji','中野園':'branch-nakano','日吉園':'branch-hiyoshi','蔵前園':'branch-kuramae'};
+const BRANCH_COLOR_VAR = {'高円寺園':'var(--red)','中野園':'var(--mustard)','日吉園':'var(--green)','蔵前園':'var(--ink-light)'};
+const WEEKDAYS_JP = ['月','火','水','木','金','土','日'];
+const FLAGS = {
+  'アメリカ':'🇺🇸','イギリス':'🇬🇧','カナダ':'🇨🇦','オーストラリア':'🇦🇺','フィリピン':'🇵🇭',
+  '南アフリカ':'🇿🇦','アイルランド':'🇮🇪','ニュージーランド':'🇳🇿','日本':'🇯🇵','インド':'🇮🇳'
+};
+const STATUS_LABEL_KEY = { active:'status_active', leave:'status_leave', inactive:'status_inactive' };
+const STATUS_CLASS = { active:'status-active', leave:'status-leave', inactive:'status-inactive' };
+
+// ---------- i18n ----------
+let currentLang = 'ja';
+
+const SPECIALTY_EN = {
+  '日常会話':'Everyday Conversation',
+  'ビジネス英語':'Business English',
+  '試験対策(TOEIC/IELTS)':'Test Prep (TOEIC/IELTS)',
+  '子供向け':'Kids',
+  '発音矯正':'Pronunciation',
+  '文法強化':'Grammar'
+};
+const BRANCH_EN = {
+  '高円寺園':'Koenji Branch',
+  '中野園':'Nakano Branch',
+  '日吉園':'Hiyoshi Branch',
+  '蔵前園':'Kuramae Branch'
+};
+const DAY_EN = {'月':'M','火':'T','水':'W','木':'T','金':'F','土':'S','日':'S'};
+
+function specialtyLabel(s){ return currentLang==='en' ? (SPECIALTY_EN[s]||s) : s; }
+function branchLabel(b){ return currentLang==='en' ? (BRANCH_EN[b]||b) : b; }
+function dayLabel(d){ return currentLang==='en' ? (DAY_EN[d]||d) : d; }
+
+const I18N = {
+  ja: {
+    header_subtitle: '世界各地から届く講師たちの調書。プロフィール・稼働状況・スケジュールをここで一元管理します。',
+    search_placeholder: '氏名・出身国・メモで検索',
+    bulk_add_btn: '📅 スケジュール一括登録',
+    add_instructor_btn: '＋ 講師を追加',
+    view_calendar: '🗓 カレンダー',
+    view_list: '📇 一覧',
+    empty_state: '該当する講師は見つかりませんでした。',
+    today_btn: '今日',
+    modal_add_instructor: '講師を追加',
+    modal_edit_instructor: '講師を編集',
+    field_name: '氏名 *',
+    field_country: '出身国',
+    field_country_placeholder: '例: アメリカ, イギリス',
+    field_status: 'ステータス',
+    status_active: '稼働中',
+    status_leave: '休止中',
+    status_inactive: '退職',
+    field_rate: '時給（円）',
+    field_email: 'メールアドレス',
+    field_phone: '電話番号',
+    field_experience: '経験年数',
+    field_rating: '評価',
+    field_specialties: '専門分野（複数選択可）',
+    field_days: '稼働可能曜日',
+    field_schedule: 'レッスンスケジュール（項目をクリックすると編集できます）',
+    label_class_time: '授業開催時間',
+    label_work_time: '講師勤務時間',
+    copy_same_short: '授業時間と同じ',
+    copy_same_long: '勤務時間を授業時間と同じにする',
+    btn_add: '追加',
+    btn_update: '更新',
+    btn_cancel: 'キャンセル',
+    field_notes: 'メモ',
+    field_notes_placeholder: '自己紹介や補足事項など',
+    btn_save: '保存する',
+    modal_add_lesson: 'レッスンを追加',
+    modal_edit_lesson: 'レッスンを編集',
+    field_date: '日付',
+    field_instructor: '講師',
+    field_branch: '教室',
+    field_class_start: '授業開始時間',
+    field_class_end: '授業終了時間',
+    field_work_start: '勤務開始時間',
+    field_work_end: '勤務終了時間',
+    btn_delete: '削除',
+    btn_add_long: '追加する',
+    btn_update_long: '更新する',
+    modal_bulk_add: 'スケジュール一括登録',
+    field_instructor_req: '講師 *',
+    field_branch_req: '教室 *',
+    field_start_date: '開始日 *',
+    field_end_date: '終了日 *',
+    field_class_start_req: '授業開始時間 *',
+    field_class_end_req: '授業終了時間 *',
+    field_work_start_req: '勤務開始時間 *',
+    field_work_end_req: '勤務終了時間 *',
+    field_target_days: '対象曜日（何も選択しない場合は毎日登録されます）',
+    btn_bulk_submit: 'まとめて登録する',
+    stat_total: '総講師数',
+    stat_active: '稼働中',
+    stat_avg_rate: '平均時給',
+    tab_all: 'すべて',
+    filter_specialty_all: '専門分野: すべて',
+    filter_branch_all: '教室: すべて',
+    card_rate: '時給',
+    card_experience: '経験年数',
+    card_rating: '評価',
+    card_contact: '連絡先',
+    card_total_hours: '累計稼働時間',
+    card_total_cost: 'レッスン費用合計',
+    no_specialty: '未設定',
+    years_unit: '年',
+    schedule_title: 'レッスン予定（クリックで編集）',
+    schedule_empty: '予定はありません',
+    label_class_short: '授業',
+    label_work_short: '勤務',
+    btn_edit: '編集',
+    cost_card_total_label: '全園合計（今月）',
+    lesson_count_unit: 'コマ',
+    alert_fill_lesson_fields: '日付・授業開催時間・勤務時間をすべて入力してください。',
+    alert_class_end_after_start: '授業終了時間は開始時間より後にしてください。',
+    alert_work_end_after_start: '勤務終了時間は開始時間より後にしてください。',
+    confirm_delete_instructor: 'この講師データを削除しますか？',
+    confirm_delete_lesson: 'このレッスン予定を削除しますか？',
+    alert_select_instructor: '講師を選択してください。',
+    alert_fill_bulk_times: '授業開催時間・勤務時間をすべて入力してください。',
+    alert_target_dates_empty: '対象日程がありません。日付や曜日の指定を確認してください。',
+    bulk_preview_no_dates: '対象日程がありません。開始日・終了日を確認してください。',
+    bulk_preview_hours_note: h=>`（勤務1件あたり${h}）`,
+    bulk_preview_text: (count, hoursNote, dates, more)=>`${count}件のレッスンを登録します${hoursNote}：${dates}${more ? ' ...' : ''}`,
+    confirm_bulk_register: (name, count)=>`${name}さんに${count}件のレッスンを登録します。よろしいですか？`,
+    alert_bulk_done: count=>`${count}件のレッスンを登録しました。`
+  },
+  en: {
+    header_subtitle: 'Dispatch records for instructors arriving from around the world. Manage profiles, status, and schedules all in one place.',
+    search_placeholder: 'Search by name, country, or notes',
+    bulk_add_btn: '📅 Bulk Schedule',
+    add_instructor_btn: '＋ Add Instructor',
+    view_calendar: '🗓 Calendar',
+    view_list: '📇 List',
+    empty_state: 'No matching instructors were found.',
+    today_btn: 'Today',
+    modal_add_instructor: 'Add Instructor',
+    modal_edit_instructor: 'Edit Instructor',
+    field_name: 'Name *',
+    field_country: 'Country',
+    field_country_placeholder: 'e.g. USA, UK',
+    field_status: 'Status',
+    status_active: 'Active',
+    status_leave: 'On Leave',
+    status_inactive: 'Inactive',
+    field_rate: 'Hourly Rate (¥)',
+    field_email: 'Email',
+    field_phone: 'Phone',
+    field_experience: 'Years of Experience',
+    field_rating: 'Rating',
+    field_specialties: 'Specialties (multi-select)',
+    field_days: 'Available Days',
+    field_schedule: 'Lesson Schedule (click an item to edit)',
+    label_class_time: 'Class Time',
+    label_work_time: 'Instructor Work Time',
+    copy_same_short: 'Same as class time',
+    copy_same_long: 'Set work time same as class time',
+    btn_add: 'Add',
+    btn_update: 'Update',
+    btn_cancel: 'Cancel',
+    field_notes: 'Notes',
+    field_notes_placeholder: 'Bio or additional notes',
+    btn_save: 'Save',
+    modal_add_lesson: 'Add Lesson',
+    modal_edit_lesson: 'Edit Lesson',
+    field_date: 'Date',
+    field_instructor: 'Instructor',
+    field_branch: 'Branch',
+    field_class_start: 'Class Start Time',
+    field_class_end: 'Class End Time',
+    field_work_start: 'Work Start Time',
+    field_work_end: 'Work End Time',
+    btn_delete: 'Delete',
+    btn_add_long: 'Add',
+    btn_update_long: 'Update',
+    modal_bulk_add: 'Bulk Schedule Registration',
+    field_instructor_req: 'Instructor *',
+    field_branch_req: 'Branch *',
+    field_start_date: 'Start Date *',
+    field_end_date: 'End Date *',
+    field_class_start_req: 'Class Start Time *',
+    field_class_end_req: 'Class End Time *',
+    field_work_start_req: 'Work Start Time *',
+    field_work_end_req: 'Work End Time *',
+    field_target_days: 'Target Days (if none selected, every day is used)',
+    btn_bulk_submit: 'Register All',
+    stat_total: 'Total Instructors',
+    stat_active: 'Active',
+    stat_avg_rate: 'Avg. Hourly Rate',
+    tab_all: 'All',
+    filter_specialty_all: 'Specialty: All',
+    filter_branch_all: 'Branch: All',
+    card_rate: 'Rate',
+    card_experience: 'Experience',
+    card_rating: 'Rating',
+    card_contact: 'Contact',
+    card_total_hours: 'Total Hours',
+    card_total_cost: 'Total Lesson Cost',
+    no_specialty: 'Not set',
+    years_unit: ' yrs',
+    schedule_title: 'Upcoming Lessons (click to edit)',
+    schedule_empty: 'No lessons scheduled',
+    label_class_short: 'Class',
+    label_work_short: 'Work',
+    btn_edit: 'Edit',
+    cost_card_total_label: 'All Branches (this month)',
+    lesson_count_unit: ' lessons',
+    alert_fill_lesson_fields: 'Please enter the date, class time, and work time.',
+    alert_class_end_after_start: 'Class end time must be after the start time.',
+    alert_work_end_after_start: 'Work end time must be after the start time.',
+    confirm_delete_instructor: 'Delete this instructor?',
+    confirm_delete_lesson: 'Delete this scheduled lesson?',
+    alert_select_instructor: 'Please select an instructor.',
+    alert_fill_bulk_times: 'Please enter both the class time and work time.',
+    alert_target_dates_empty: 'No dates match. Please check the date range and days of week.',
+    bulk_preview_no_dates: 'No dates match. Please check the start and end dates.',
+    bulk_preview_hours_note: h=>` (${h} of work per lesson)`,
+    bulk_preview_text: (count, hoursNote, dates, more)=>`This will register ${count} lesson(s)${hoursNote}: ${dates}${more ? ' ...' : ''}`,
+    confirm_bulk_register: (name, count)=>`Register ${count} lesson(s) for ${name}. Continue?`,
+    alert_bulk_done: count=>`${count} lesson(s) registered.`
+  }
+};
+
+function t(key){
+  const val = (I18N[currentLang] && I18N[currentLang][key] !== undefined) ? I18N[currentLang][key] : I18N.ja[key];
+  return val !== undefined ? val : key;
+}
+
+function applyStaticI18n(){
+  document.querySelectorAll('[data-i18n]').forEach(el=>{
+    el.textContent = t(el.dataset.i18n);
+  });
+  document.querySelectorAll('[data-i18n-placeholder]').forEach(el=>{
+    el.placeholder = t(el.dataset.i18nPlaceholder);
+  });
+  document.documentElement.lang = currentLang;
+  document.querySelectorAll('.lang-btn').forEach(btn=>{
+    btn.classList.toggle('active', btn.dataset.lang === currentLang);
+  });
+}
+
+
+const SEED = [
+  {id:crypto.randomUUID(), name:'Emily Carter', country:'アメリカ', status:'active', rate:3200, email:'emily.carter@example.com', phone:'090-1111-2222', experience:6, rating:5, specialties:['日常会話','ビジネス英語'], days:['月','火','木','金'], notes:'ビジネス英語のクラスで高評価。',
+    lessons:[
+      {id:crypto.randomUUID(), branch:'高円寺園', date:'2026-07-14', classStartTime:'10:00', classEndTime:'11:00', workStartTime:'09:45', workEndTime:'11:15'},
+      {id:crypto.randomUUID(), branch:'中野園', date:'2026-07-16', classStartTime:'14:00', classEndTime:'15:30', workStartTime:'14:00', workEndTime:'15:30'}
+    ]},
+  {id:crypto.randomUUID(), name:'James Whitfield', country:'イギリス', status:'active', rate:3500, email:'j.whitfield@example.com', phone:'090-2222-3333', experience:9, rating:5, specialties:['試験対策(TOEIC/IELTS)','文法強化'], days:['火','水','木','土'], notes:'IELTS対策の実績多数。',
+    lessons:[
+      {id:crypto.randomUUID(), branch:'蔵前園', date:'2026-07-15', classStartTime:'19:00', classEndTime:'20:00', workStartTime:'18:30', workEndTime:'20:15'}
+    ]},
+  {id:crypto.randomUUID(), name:'Sophie Tremblay', country:'カナダ', status:'leave', rate:2900, email:'s.tremblay@example.com', phone:'090-3333-4444', experience:4, rating:4, specialties:['子供向け','日常会話'], days:['月','水','金'], notes:'産休中、来月復帰予定。',
+    lessons:[]},
+  {id:crypto.randomUUID(), name:'Liam Anderson', country:'オーストラリア', status:'active', rate:3000, email:'liam.a@example.com', phone:'090-4444-5555', experience:3, rating:4, specialties:['日常会話','発音矯正'], days:['月','火','水','木','金'], notes:'',
+    lessons:[
+      {id:crypto.randomUUID(), branch:'日吉園', date:'2026-07-13', classStartTime:'16:30', classEndTime:'17:30', workStartTime:'16:30', workEndTime:'17:30'},
+      {id:crypto.randomUUID(), branch:'日吉園', date:'2026-07-20', classStartTime:'16:30', classEndTime:'17:30', workStartTime:'16:15', workEndTime:'17:45'}
+    ]},
+  {id:crypto.randomUUID(), name:'Maria Santos', country:'フィリピン', status:'active', rate:2200, email:'maria.santos@example.com', phone:'090-5555-6666', experience:5, rating:4, specialties:['日常会話','子供向け'], days:['土','日'], notes:'週末クラス専任。',
+    lessons:[
+      {id:crypto.randomUUID(), branch:'中野園', date:'2026-07-18', classStartTime:'11:00', classEndTime:'12:00', workStartTime:'11:00', workEndTime:'12:00'}
+    ]},
+  {id:crypto.randomUUID(), name:'David Nkosi', country:'南アフリカ', status:'inactive', rate:2800, email:'d.nkosi@example.com', phone:'090-6666-7777', experience:7, rating:3, specialties:['ビジネス英語'], days:[], notes:'契約終了、資料保管のみ。',
+    lessons:[]}
+];
+
+let instructors = [];
+let editingId = null;
+let currentStatusFilter = 'all';
+let modalLessons = [];
+let editingLessonId = null;      // 講師モーダル内でどのレッスンを編集中か
+let quickAddEditing = null;      // {instructorId, lessonId} カレンダーからのレッスン編集中
+let viewMode = 'calendar';
+let calendarDate = new Date();
+
+// ---------- Time / cost helpers ----------
+function timeToMinutes(t){
+  if (!t) return null;
+  const [h,m] = t.split(':').map(Number);
+  if (Number.isNaN(h) || Number.isNaN(m)) return null;
+  return h*60+m;
+}
+function rangeHours(start, end){
+  const s = timeToMinutes(start), e = timeToMinutes(end);
+  if (s===null || e===null) return 0;
+  let diff = e - s;
+  if (diff <= 0) diff += 24*60; // 日をまたぐ場合も一応対応
+  return diff/60;
+}
+// 費用計算の基準は「講師の勤務時間」（授業開催時間ではなく実際に働いた時間で計算）
+function lessonHours(l){
+  return rangeHours(l.workStartTime, l.workEndTime);
+}
+function lessonCost(l, rate){
+  return Math.round(lessonHours(l) * (Number(rate)||0));
+}
+function formatTimeRange(start, end){
+  if (!start && !end) return '';
+  return `${start||'--:--'}〜${end||'--:--'}`;
+}
+function formatHours(h){
+  if (!h) return '0h';
+  return (Math.round(h*100)/100) + 'h';
+}
+
+// ---------- Storage helpers (localStorage, with window.storage support when embedded) ----------
+const LOCAL_STORAGE_PREFIX = 'instructor-app:';
+async function storeGet(key){
+  if (window.storage) {
+    try { return await window.storage.get(key, false); } catch(e){ /* fall through to localStorage */ }
+  }
+  try{
+    const raw = localStorage.getItem(LOCAL_STORAGE_PREFIX + key);
+    return raw !== null ? {value: raw} : null;
+  }catch(e){
+    console.error('localStorage read failed', e);
+    return null;
+  }
+}
+async function storeSet(key, value){
+  if (window.storage) {
+    try { return await window.storage.set(key, value, false); } catch(e){ /* fall through to localStorage */ }
+  }
+  try{
+    localStorage.setItem(LOCAL_STORAGE_PREFIX + key, value);
+    return {value};
+  }catch(e){
+    console.error('localStorage write failed', e);
+    return null;
+  }
+}
+
+async function loadData(){
+  try{
+    const result = await storeGet('instructors-data');
+    if (result && result.value) {
+      instructors = JSON.parse(result.value);
+    } else {
+      instructors = SEED;
+      await storeSet('instructors-data', JSON.stringify(instructors));
+    }
+  }catch(e){
+    instructors = SEED;
+  }
+  try{
+    const langResult = await storeGet('ui-lang');
+    if (langResult && (langResult.value === 'ja' || langResult.value === 'en')){
+      currentLang = langResult.value;
+    }
+  }catch(e){ /* keep default */ }
+  applyStaticI18n();
+  render();
+}
+
+document.getElementById('langToggle').addEventListener('click', async (e)=>{
+  const btn = e.target.closest('.lang-btn');
+  if (!btn) return;
+  currentLang = btn.dataset.lang;
+  applyStaticI18n();
+  render();
+  await storeSet('ui-lang', currentLang);
+});
+
+async function saveData(){
+  await storeSet('instructors-data', JSON.stringify(instructors));
+}
+
+// ---------- Rendering ----------
+function flagFor(country){
+  return FLAGS[country] || '🌐';
+}
+
+function renderStats(){
+  const total = instructors.length;
+  const active = instructors.filter(i=>i.status==='active').length;
+  const rates = instructors.filter(i=>i.rate).map(i=>Number(i.rate));
+  const avg = rates.length ? Math.round(rates.reduce((a,b)=>a+b,0)/rates.length) : 0;
+  document.getElementById('statsRow').innerHTML = `
+    <div class="stat-stamp"><div class="num">${total}</div><div class="label">${t('stat_total')}</div></div>
+    <div class="stat-stamp"><div class="num">${active}</div><div class="label">${t('stat_active')}</div></div>
+    <div class="stat-stamp"><div class="num">¥${avg.toLocaleString()}</div><div class="label">${t('stat_avg_rate')}</div></div>
+  `;
+}
+
+function renderTabs(){
+  const tabs = [['all',t('tab_all')],['active',t('status_active')],['leave',t('status_leave')],['inactive',t('status_inactive')]];
+  document.getElementById('statusTabs').innerHTML = tabs.map(([key,label])=>
+    `<button class="tab-btn ${currentStatusFilter===key?'active':''}" data-status="${key}">${label}</button>`
+  ).join('');
+  document.querySelectorAll('.tab-btn').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      currentStatusFilter = btn.dataset.status;
+      render();
+    });
+  });
+}
+
+function renderSpecialtyFilter(){
+  const sel = document.getElementById('specialtyFilter');
+  const current = sel.value || 'all';
+  sel.innerHTML = `<option value="all">${t('filter_specialty_all')}</option>` +
+    SPECIALTIES.map(s=>`<option value="${s}">${specialtyLabel(s)}</option>`).join('');
+  sel.value = current;
+}
+
+function renderBranchFilter(){
+  const sel = document.getElementById('branchFilter');
+  const current = sel.value || 'all';
+  sel.innerHTML = `<option value="all">${t('filter_branch_all')}</option>` +
+    BRANCHES.map(b=>`<option value="${b}">${branchLabel(b)}</option>`).join('');
+  sel.value = current;
+}
+
+function getFiltered(){
+  const q = document.getElementById('searchInput').value.trim().toLowerCase();
+  const specialty = document.getElementById('specialtyFilter').value;
+  const branch = document.getElementById('branchFilter').value;
+  return instructors.filter(i=>{
+    if (currentStatusFilter !== 'all' && i.status !== currentStatusFilter) return false;
+    if (specialty && specialty !== 'all' && !(i.specialties||[]).includes(specialty)) return false;
+    if (branch && branch !== 'all' && !(i.lessons||[]).some(l=>l.branch===branch)) return false;
+    if (q){
+      const hay = `${i.name} ${i.country} ${i.notes||''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+}
+
+function renderCards(){
+  const grid = document.getElementById('cardGrid');
+  const list = getFiltered();
+  document.getElementById('emptyState').style.display = list.length ? 'none' : 'block';
+  grid.innerHTML = list.map(i=>{
+    const stars = '★'.repeat(i.rating||0) + '☆'.repeat(5-(i.rating||0));
+    const totalHours = (i.lessons||[]).reduce((sum,l)=>sum+lessonHours(l), 0);
+    const totalCost = (i.lessons||[]).reduce((sum,l)=>sum+lessonCost(l, i.rate), 0);
+    return `
+    <div class="card">
+      <div class="card-top">
+        <div class="name-block">
+          <h3>${escapeHtml(i.name)}</h3>
+          <div class="country">${flagFor(i.country)} ${escapeHtml(i.country||'—')}</div>
+        </div>
+        <div class="postmark ${STATUS_CLASS[i.status]}">${t(STATUS_LABEL_KEY[i.status])}</div>
+      </div>
+      <div class="tag-row">
+        ${(i.specialties||[]).map(s=>`<span class="tag">${specialtyLabel(s)}</span>`).join('') || `<span class="tag">${t('no_specialty')}</span>`}
+      </div>
+      <hr>
+      <div class="info-line"><span>${t('card_rate')}</span><span class="v">¥${Number(i.rate||0).toLocaleString()}</span></div>
+      <div class="info-line"><span>${t('card_experience')}</span><span class="v">${i.experience||0}${t('years_unit')}</span></div>
+      <div class="info-line"><span>${t('card_rating')}</span><span class="v">${stars}</span></div>
+      <div class="info-line"><span>${t('card_contact')}</span><span class="v" style="font-size:0.72rem;">${escapeHtml(i.email||'—')}</span></div>
+      <div class="info-line"><span>${t('card_total_hours')}</span><span class="v">${formatHours(totalHours)}</span></div>
+      <div class="info-line"><span>${t('card_total_cost')}</span><span class="v">¥${totalCost.toLocaleString()}</span></div>
+      <div class="days-row">
+        ${DAYS.map(d=>`<div class="day-pill ${((i.days||[]).includes(d))?'on':''}">${dayLabel(d)}</div>`).join('')}
+      </div>
+      <div class="schedule-block">
+        <div class="schedule-title">${t('schedule_title')}</div>
+        <div class="schedule-list">
+          ${sortedLessons(i.lessons).length ? sortedLessons(i.lessons).map(l=>`
+            <div class="schedule-item" onclick="openModal('${i.id}')">
+              <span class="sched-info">
+                <span class="sched-branch">${escapeHtml(branchLabel(l.branch))}</span>${formatDate(l.date)}
+                <span class="sched-line">${t('label_class_short')} ${escapeHtml(formatTimeRange(l.classStartTime, l.classEndTime))}</span>
+                <span class="sched-line">${t('label_work_short')} ${escapeHtml(formatTimeRange(l.workStartTime, l.workEndTime))}<span class="sched-hours">(¥${lessonCost(l, i.rate).toLocaleString()})</span></span>
+              </span>
+              <button class="del-lesson" onclick="event.stopPropagation(); quickDeleteLesson('${i.id}','${l.id}')">✕</button>
+            </div>`).join('') : `<div class="schedule-empty">${t('schedule_empty')}</div>`}
+        </div>
+      </div>
+      <div class="card-actions">
+        <button class="icon-btn" onclick="openModal('${i.id}')">${t('btn_edit')}</button>
+        <button class="icon-btn danger" onclick="deleteInstructor('${i.id}')">${t('btn_delete')}</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function pad2(n){ return String(n).padStart(2,'0'); }
+
+function renderCalendar(){
+  const year = calendarDate.getFullYear();
+  const month = calendarDate.getMonth();
+  const MONTH_EN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('calMonthLabel').textContent = currentLang==='en'
+    ? `${MONTH_EN[month]} ${year}`
+    : `${year}年${month+1}月`;
+  document.getElementById('calendarWeekdays').innerHTML = WEEKDAYS_JP.map(w=>`<div>${dayLabel(w)}</div>`).join('');
+
+  const filteredIds = new Set(getFiltered().map(i=>i.id));
+  const lessonsByDate = {};
+  const monthPrefix = `${year}-${pad2(month+1)}`;
+  const costByBranch = {}; let costTotal = 0; let countTotal = 0; let hoursTotal = 0;
+  BRANCHES.forEach(b=> costByBranch[b] = {cost:0, count:0, hours:0});
+
+  instructors.forEach(inst=>{
+    if (!filteredIds.has(inst.id)) return;
+    (inst.lessons||[]).forEach(l=>{
+      if (!l.date) return;
+      if (!lessonsByDate[l.date]) lessonsByDate[l.date] = [];
+      lessonsByDate[l.date].push({...l, instructorId: inst.id, instructorName: inst.name});
+      if (l.date.startsWith(monthPrefix) && costByBranch[l.branch]){
+        const hours = lessonHours(l);
+        const cost = lessonCost(l, inst.rate);
+        costByBranch[l.branch].cost += cost;
+        costByBranch[l.branch].count += 1;
+        costByBranch[l.branch].hours += hours;
+        costTotal += cost;
+        countTotal += 1;
+        hoursTotal += hours;
+      }
+    });
+  });
+
+  document.getElementById('costSummary').innerHTML =
+    BRANCHES.map(b=>`
+      <div class="cost-card" style="border-left-color:${BRANCH_COLOR_VAR[b]}">
+        <div class="branch-name">${branchLabel(b)}</div>
+        <div class="cost-value">¥${costByBranch[b].cost.toLocaleString()}</div>
+        <div class="lesson-count">${costByBranch[b].count}${t('lesson_count_unit')} / ${formatHours(costByBranch[b].hours)}</div>
+      </div>`).join('') +
+    `<div class="cost-card total">
+        <div class="branch-name">${t('cost_card_total_label')}</div>
+        <div class="cost-value">¥${costTotal.toLocaleString()}</div>
+        <div class="lesson-count">${countTotal}${t('lesson_count_unit')} / ${formatHours(hoursTotal)}</div>
+      </div>`;
+
+  const firstOfMonth = new Date(year, month, 1);
+  const startWeekday = (firstOfMonth.getDay() + 6) % 7; // 月曜=0 になるよう変換
+  const daysInMonth = new Date(year, month+1, 0).getDate();
+  const daysInPrevMonth = new Date(year, month, 0).getDate();
+  const todayStr = `${new Date().getFullYear()}-${pad2(new Date().getMonth()+1)}-${pad2(new Date().getDate())}`;
+
+  const cells = [];
+  for (let i=0; i<startWeekday; i++){
+    const d = daysInPrevMonth - startWeekday + 1 + i;
+    cells.push({day:d, dateStr:null, otherMonth:true});
+  }
+  for (let d=1; d<=daysInMonth; d++){
+    const dateStr = `${year}-${pad2(month+1)}-${pad2(d)}`;
+    cells.push({day:d, dateStr, otherMonth:false});
+  }
+  while (cells.length % 7 !== 0){
+    const d = cells.length - (startWeekday + daysInMonth) + 1;
+    cells.push({day:d, dateStr:null, otherMonth:true});
+  }
+
+  document.getElementById('calendarGrid').innerHTML = cells.map(c=>{
+    if (c.otherMonth){
+      return `<div class="day-cell other-month"><div class="day-num">${c.day}</div></div>`;
+    }
+    const lessons = sortedLessons(lessonsByDate[c.dateStr] || []);
+    const isToday = c.dateStr === todayStr;
+    return `
+      <div class="day-cell ${isToday?'today':''}">
+        <div class="day-num">
+          <span>${c.day}</span>
+          <button class="day-add-btn" onclick="openQuickAdd('${c.dateStr}')">＋</button>
+        </div>
+        <div class="day-lessons">
+          ${lessons.map(l=>`
+            <div class="lesson-chip ${BRANCH_CLASS[l.branch]||''}" title="${escapeHtml(l.instructorName)} / ${escapeHtml(branchLabel(l.branch))} / ${t('label_class_short')} ${escapeHtml(formatTimeRange(l.classStartTime, l.classEndTime))} / ${t('label_work_short')} ${escapeHtml(formatTimeRange(l.workStartTime, l.workEndTime))}" onclick="openQuickAdd('${c.dateStr}','${l.instructorId}','${l.id}')">
+              <div class="chip-branch-row">
+                <span class="chip-branch">${escapeHtml(branchLabel(l.branch))}</span>
+                <button class="chip-del" onclick="event.stopPropagation(); quickDeleteLesson('${l.instructorId}','${l.id}')">✕</button>
+              </div>
+              <div class="chip-sub">${escapeHtml(formatTimeRange(l.classStartTime, l.classEndTime))} ${escapeHtml(l.instructorName)}</div>
+            </div>`).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+window.openQuickAdd = function(dateStr, instructorId=null, lessonId=null){
+  document.getElementById('qa_instructor').innerHTML = instructors.map(i=>`<option value="${i.id}">${escapeHtml(i.name)}</option>`).join('');
+  document.getElementById('qa_branch').innerHTML = BRANCHES.map(b=>`<option value="${b}">${escapeHtml(branchLabel(b))}</option>`).join('');
+
+  if (instructorId && lessonId){
+    const inst = instructors.find(i=>i.id===instructorId);
+    const lesson = inst && (inst.lessons||[]).find(l=>l.id===lessonId);
+    if (!inst || !lesson) return;
+    quickAddEditing = {instructorId, lessonId};
+    document.getElementById('qa_date').value = lesson.date || dateStr;
+    document.getElementById('qa_instructor').value = instructorId;
+    document.getElementById('qa_branch').value = lesson.branch;
+    document.getElementById('qa_class_start').value = lesson.classStartTime || '';
+    document.getElementById('qa_class_end').value = lesson.classEndTime || '';
+    document.getElementById('qa_work_start').value = lesson.workStartTime || '';
+    document.getElementById('qa_work_end').value = lesson.workEndTime || '';
+    document.getElementById('quickAddTitle').textContent = t('modal_edit_lesson');
+    document.getElementById('qaSubmitBtn').textContent = t('btn_update_long');
+    document.getElementById('qaDeleteBtn').style.display = 'inline-block';
+  } else {
+    quickAddEditing = null;
+    document.getElementById('qa_date').value = dateStr;
+    document.getElementById('qa_class_start').value = '';
+    document.getElementById('qa_class_end').value = '';
+    document.getElementById('qa_work_start').value = '';
+    document.getElementById('qa_work_end').value = '';
+    document.getElementById('quickAddTitle').textContent = t('modal_add_lesson');
+    document.getElementById('qaSubmitBtn').textContent = t('btn_add_long');
+    document.getElementById('qaDeleteBtn').style.display = 'none';
+  }
+  document.getElementById('quickAddOverlay').classList.add('show');
+};
+
+function closeQuickAdd(){
+  document.getElementById('quickAddOverlay').classList.remove('show');
+  quickAddEditing = null;
+}
+document.getElementById('closeQuickAddBtn').addEventListener('click', closeQuickAdd);
+document.getElementById('qaCancelBtn').addEventListener('click', closeQuickAdd);
+document.getElementById('qa_copy_work_btn').addEventListener('click', ()=>{
+  document.getElementById('qa_work_start').value = document.getElementById('qa_class_start').value;
+  document.getElementById('qa_work_end').value = document.getElementById('qa_class_end').value;
+});
+document.getElementById('quickAddOverlay').addEventListener('click', (e)=>{
+  if (e.target.id === 'quickAddOverlay') closeQuickAdd();
+});
+document.getElementById('qaDeleteBtn').addEventListener('click', async ()=>{
+  if (!quickAddEditing) return;
+  if (!confirm(t('confirm_delete_lesson'))) return;
+  const inst = instructors.find(i=>i.id===quickAddEditing.instructorId);
+  if (inst) inst.lessons = (inst.lessons||[]).filter(l=>l.id!==quickAddEditing.lessonId);
+  await saveData();
+  closeQuickAdd();
+  render();
+});
+document.getElementById('quickAddForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const instId = document.getElementById('qa_instructor').value;
+  const inst = instructors.find(i=>i.id===instId);
+  if (!inst) return;
+  const branch = document.getElementById('qa_branch').value;
+  const date = document.getElementById('qa_date').value;
+  const classStartTime = document.getElementById('qa_class_start').value;
+  const classEndTime = document.getElementById('qa_class_end').value;
+  const workStartTime = document.getElementById('qa_work_start').value;
+  const workEndTime = document.getElementById('qa_work_end').value;
+  if (!date || !classStartTime || !classEndTime || !workStartTime || !workEndTime) return;
+  if (timeToMinutes(classEndTime) <= timeToMinutes(classStartTime)){ alert(t('alert_class_end_after_start')); return; }
+  if (timeToMinutes(workEndTime) <= timeToMinutes(workStartTime)){ alert(t('alert_work_end_after_start')); return; }
+
+  if (quickAddEditing){
+    // 講師が変更された場合は元の講師からレッスンを取り除く
+    const originalInst = instructors.find(i=>i.id===quickAddEditing.instructorId);
+    if (originalInst && originalInst.id !== inst.id){
+      originalInst.lessons = (originalInst.lessons||[]).filter(l=>l.id!==quickAddEditing.lessonId);
+      inst.lessons = [...(inst.lessons||[]), {id: quickAddEditing.lessonId, branch, date, classStartTime, classEndTime, workStartTime, workEndTime}];
+    } else {
+      const idx = (inst.lessons||[]).findIndex(l=>l.id===quickAddEditing.lessonId);
+      if (idx > -1) inst.lessons[idx] = {...inst.lessons[idx], branch, date, classStartTime, classEndTime, workStartTime, workEndTime};
+    }
+  } else {
+    const lesson = {id: crypto.randomUUID(), branch, date, classStartTime, classEndTime, workStartTime, workEndTime};
+    inst.lessons = [...(inst.lessons||[]), lesson];
+  }
+  await saveData();
+  closeQuickAdd();
+  render();
+});
+
+// ---------- Bulk schedule registration ----------
+const DAY_TO_JS_INDEX = {'日':0,'月':1,'火':2,'水':3,'木':4,'金':5,'土':6};
+let bulkSelectedDays = [];
+
+function parseDateLocal(dateStr){
+  const [y,m,d] = dateStr.split('-').map(Number);
+  return new Date(y, m-1, d);
+}
+
+function buildBulkDayGroup(){
+  document.getElementById('bulkDayGroup').innerHTML = DAYS.map(d=>
+    `<div class="day-check ${bulkSelectedDays.includes(d)?'checked':''}" data-value="${d}">${dayLabel(d)}</div>`
+  ).join('');
+  document.querySelectorAll('#bulkDayGroup .day-check').forEach(el=>{
+    el.addEventListener('click', ()=>{
+      el.classList.toggle('checked');
+      const v = el.dataset.value;
+      if (bulkSelectedDays.includes(v)) bulkSelectedDays = bulkSelectedDays.filter(x=>x!==v);
+      else bulkSelectedDays.push(v);
+      updateBulkPreview();
+    });
+  });
+}
+
+function computeBulkDates(){
+  const startDate = document.getElementById('bulk_start_date').value;
+  const endDate = document.getElementById('bulk_end_date').value;
+  if (!startDate || !endDate) return [];
+  const start = parseDateLocal(startDate);
+  const end = parseDateLocal(endDate);
+  if (start > end) return [];
+  const allowedIndexes = bulkSelectedDays.length
+    ? bulkSelectedDays.map(d=>DAY_TO_JS_INDEX[d])
+    : [0,1,2,3,4,5,6];
+  const dates = [];
+  const cursor = new Date(start);
+  while (cursor <= end){
+    if (allowedIndexes.includes(cursor.getDay())){
+      dates.push(`${cursor.getFullYear()}-${pad2(cursor.getMonth()+1)}-${pad2(cursor.getDate())}`);
+    }
+    cursor.setDate(cursor.getDate()+1);
+  }
+  return dates;
+}
+
+function updateBulkPreview(){
+  const preview = document.getElementById('bulkPreview');
+  const workStart = document.getElementById('bulk_work_start').value;
+  const workEnd = document.getElementById('bulk_work_end').value;
+  const dates = computeBulkDates();
+  if (!dates.length){
+    preview.textContent = t('bulk_preview_no_dates');
+    return;
+  }
+  let hoursNote = '';
+  if (workStart && workEnd && timeToMinutes(workEnd) > timeToMinutes(workStart)){
+    const h = (timeToMinutes(workEnd)-timeToMinutes(workStart))/60;
+    hoursNote = t('bulk_preview_hours_note')(formatHours(h));
+  }
+  preview.textContent = t('bulk_preview_text')(dates.length, hoursNote, dates.slice(0,6).join(', '), dates.length>6);
+}
+
+window.openBulkAdd = function(){
+  document.getElementById('bulk_instructor').innerHTML = instructors.map(i=>`<option value="${i.id}">${escapeHtml(i.name)}</option>`).join('');
+  document.getElementById('bulk_branch').innerHTML = BRANCHES.map(b=>`<option value="${b}">${escapeHtml(branchLabel(b))}</option>`).join('');
+  document.getElementById('bulkAddForm').reset();
+  bulkSelectedDays = [];
+  buildBulkDayGroup();
+  updateBulkPreview();
+  document.getElementById('bulkAddOverlay').classList.add('show');
+};
+
+function closeBulkAdd(){
+  document.getElementById('bulkAddOverlay').classList.remove('show');
+}
+
+document.getElementById('bulkAddBtn').addEventListener('click', openBulkAdd);
+document.getElementById('closeBulkAddBtn').addEventListener('click', closeBulkAdd);
+document.getElementById('bulkCancelBtn').addEventListener('click', closeBulkAdd);
+document.getElementById('bulkAddOverlay').addEventListener('click', (e)=>{
+  if (e.target.id === 'bulkAddOverlay') closeBulkAdd();
+});
+document.getElementById('bulk_copy_work_btn').addEventListener('click', ()=>{
+  document.getElementById('bulk_work_start').value = document.getElementById('bulk_class_start').value;
+  document.getElementById('bulk_work_end').value = document.getElementById('bulk_class_end').value;
+  updateBulkPreview();
+});
+['bulk_start_date','bulk_end_date','bulk_class_start','bulk_class_end','bulk_work_start','bulk_work_end'].forEach(id=>{
+  document.getElementById(id).addEventListener('input', updateBulkPreview);
+});
+
+document.getElementById('bulkAddForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const instId = document.getElementById('bulk_instructor').value;
+  const inst = instructors.find(i=>i.id===instId);
+  if (!inst){ alert(t('alert_select_instructor')); return; }
+  const branch = document.getElementById('bulk_branch').value;
+  const classStartTime = document.getElementById('bulk_class_start').value;
+  const classEndTime = document.getElementById('bulk_class_end').value;
+  const workStartTime = document.getElementById('bulk_work_start').value;
+  const workEndTime = document.getElementById('bulk_work_end').value;
+  if (!classStartTime || !classEndTime || !workStartTime || !workEndTime){ alert(t('alert_fill_bulk_times')); return; }
+  if (timeToMinutes(classEndTime) <= timeToMinutes(classStartTime)){ alert(t('alert_class_end_after_start')); return; }
+  if (timeToMinutes(workEndTime) <= timeToMinutes(workStartTime)){ alert(t('alert_work_end_after_start')); return; }
+  const dates = computeBulkDates();
+  if (!dates.length){ alert(t('alert_target_dates_empty')); return; }
+  if (!confirm(t('confirm_bulk_register')(inst.name, dates.length))) return;
+
+  const newLessons = dates.map(date=>({id: crypto.randomUUID(), branch, date, classStartTime, classEndTime, workStartTime, workEndTime}));
+  inst.lessons = [...(inst.lessons||[]), ...newLessons];
+  await saveData();
+  closeBulkAdd();
+  render();
+  alert(t('alert_bulk_done')(newLessons.length));
+});
+
+document.getElementById('prevMonthBtn').addEventListener('click', ()=>{
+  calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth()-1, 1);
+  renderCalendar();
+});
+document.getElementById('nextMonthBtn').addEventListener('click', ()=>{
+  calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth()+1, 1);
+  renderCalendar();
+});
+document.getElementById('todayBtn').addEventListener('click', ()=>{
+  calendarDate = new Date();
+  renderCalendar();
+});
+document.querySelectorAll('.view-btn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    viewMode = btn.dataset.view;
+    document.querySelectorAll('.view-btn').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    render();
+  });
+});
+
+function escapeHtml(str){
+  return String(str||'').replace(/[&<>"']/g, m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]));
+}
+
+function render(){
+  renderStats();
+  renderTabs();
+  renderSpecialtyFilter();
+  renderBranchFilter();
+  renderCards();
+  renderCalendar();
+  document.getElementById('cardGrid').style.display = viewMode==='list' ? 'grid' : 'none';
+  document.getElementById('emptyState').style.display = (viewMode==='list' && getFiltered().length===0) ? 'block' : 'none';
+  document.getElementById('calendarWrap').style.display = viewMode==='calendar' ? 'block' : 'none';
+}
+
+const WEEKDAY_BY_JSDAY = ['日','月','火','水','木','金','土']; // Date#getDay() (0=日) にそのまま対応
+
+function formatDate(dateStr){
+  if (!dateStr) return '';
+  const [y,m,d] = dateStr.split('-').map(Number);
+  const dt = new Date(y, m-1, d);
+  const wd = dayLabel(WEEKDAY_BY_JSDAY[dt.getDay()]);
+  return currentLang==='en' ? `${m}/${d} (${wd})` : `${m}/${d}(${wd})`;
+}
+
+function sortedLessons(lessons){
+  return [...(lessons||[])].sort((a,b)=>{
+    const da = `${a.date} ${a.classStartTime||''}`, db = `${b.date} ${b.classStartTime||''}`;
+    return da.localeCompare(db);
+  });
+}
+
+// ---------- Modal / Form ----------
+function buildCheckGroups(selectedSpecialties=[], selectedDays=[]){
+  document.getElementById('specialtyGroup').innerHTML = SPECIALTIES.map(s=>
+    `<div class="chip-check ${selectedSpecialties.includes(s)?'checked':''}" data-value="${s}">${specialtyLabel(s)}</div>`
+  ).join('');
+  document.getElementById('dayGroup').innerHTML = DAYS.map(d=>
+    `<div class="day-check ${selectedDays.includes(d)?'checked':''}" data-value="${d}">${dayLabel(d)}</div>`
+  ).join('');
+  document.querySelectorAll('.chip-check').forEach(el=>{
+    el.addEventListener('click', ()=> el.classList.toggle('checked'));
+  });
+  document.querySelectorAll('.day-check').forEach(el=>{
+    el.addEventListener('click', ()=> el.classList.toggle('checked'));
+  });
+}
+
+function renderModalLessons(){
+  const list = document.getElementById('modalScheduleList');
+  const sorted = sortedLessons(modalLessons);
+  const rate = Number(document.getElementById('f_rate').value) || 0;
+  list.innerHTML = sorted.length ? sorted.map(l=>`
+    <div class="schedule-item ${l.id===editingLessonId?'editing':''}" data-lesson-id="${l.id}">
+      <span class="sched-info">
+        <span><span class="sched-branch">${escapeHtml(branchLabel(l.branch))}</span>${formatDate(l.date)}</span>
+        <span class="sched-line">${t('label_class_short')} ${escapeHtml(formatTimeRange(l.classStartTime, l.classEndTime))}</span>
+        <span class="sched-line">${t('label_work_short')} ${escapeHtml(formatTimeRange(l.workStartTime, l.workEndTime))}<span class="sched-hours">(${formatHours(lessonHours(l))} / ¥${lessonCost(l, rate).toLocaleString()})</span></span>
+      </span>
+      <button type="button" class="del-lesson" data-lesson-id="${l.id}">✕</button>
+    </div>`).join('') : `<div class="schedule-empty">${t('schedule_empty')}</div>`;
+  list.querySelectorAll('.del-lesson').forEach(btn=>{
+    btn.addEventListener('click', (e)=>{
+      e.stopPropagation();
+      modalLessons = modalLessons.filter(l=>l.id !== btn.dataset.lessonId);
+      if (editingLessonId === btn.dataset.lessonId) cancelLessonEdit();
+      renderModalLessons();
+    });
+  });
+  list.querySelectorAll('.schedule-item').forEach(row=>{
+    row.addEventListener('click', (e)=>{
+      if (e.target.closest('.del-lesson')) return;
+      const lesson = modalLessons.find(l=>l.id === row.dataset.lessonId);
+      if (lesson) startLessonEdit(lesson);
+    });
+  });
+}
+
+function startLessonEdit(lesson){
+  editingLessonId = lesson.id;
+  document.getElementById('sched_branch').value = lesson.branch;
+  document.getElementById('sched_date').value = lesson.date;
+  document.getElementById('sched_class_start').value = lesson.classStartTime || '';
+  document.getElementById('sched_class_end').value = lesson.classEndTime || '';
+  document.getElementById('sched_work_start').value = lesson.workStartTime || '';
+  document.getElementById('sched_work_end').value = lesson.workEndTime || '';
+  const addBtn = document.getElementById('addLessonBtn');
+  addBtn.textContent = t('btn_update');
+  addBtn.classList.add('editing');
+  document.getElementById('cancelLessonEditBtn').style.display = 'inline-block';
+  renderModalLessons();
+}
+
+function cancelLessonEdit(){
+  editingLessonId = null;
+  document.getElementById('sched_date').value = '';
+  document.getElementById('sched_class_start').value = '';
+  document.getElementById('sched_class_end').value = '';
+  document.getElementById('sched_work_start').value = '';
+  document.getElementById('sched_work_end').value = '';
+  const addBtn = document.getElementById('addLessonBtn');
+  addBtn.textContent = t('btn_add');
+  addBtn.classList.remove('editing');
+  document.getElementById('cancelLessonEditBtn').style.display = 'none';
+}
+
+document.getElementById('sched_copy_work_btn').addEventListener('click', ()=>{
+  document.getElementById('sched_work_start').value = document.getElementById('sched_class_start').value;
+  document.getElementById('sched_work_end').value = document.getElementById('sched_class_end').value;
+});
+
+document.getElementById('addLessonBtn').addEventListener('click', ()=>{
+  const branch = document.getElementById('sched_branch').value;
+  const date = document.getElementById('sched_date').value;
+  const classStartTime = document.getElementById('sched_class_start').value;
+  const classEndTime = document.getElementById('sched_class_end').value;
+  const workStartTime = document.getElementById('sched_work_start').value;
+  const workEndTime = document.getElementById('sched_work_end').value;
+  if (!date || !classStartTime || !classEndTime || !workStartTime || !workEndTime){
+    alert(t('alert_fill_lesson_fields')); return;
+  }
+  if (timeToMinutes(classEndTime) <= timeToMinutes(classStartTime)){ alert(t('alert_class_end_after_start')); return; }
+  if (timeToMinutes(workEndTime) <= timeToMinutes(workStartTime)){ alert(t('alert_work_end_after_start')); return; }
+
+  if (editingLessonId){
+    const idx = modalLessons.findIndex(l=>l.id===editingLessonId);
+    if (idx > -1) modalLessons[idx] = {...modalLessons[idx], branch, date, classStartTime, classEndTime, workStartTime, workEndTime};
+    cancelLessonEdit();
+  } else {
+    modalLessons.push({id: crypto.randomUUID(), branch, date, classStartTime, classEndTime, workStartTime, workEndTime});
+    document.getElementById('sched_date').value = '';
+    document.getElementById('sched_class_start').value = '';
+    document.getElementById('sched_class_end').value = '';
+    document.getElementById('sched_work_start').value = '';
+    document.getElementById('sched_work_end').value = '';
+  }
+  renderModalLessons();
+});
+document.getElementById('cancelLessonEditBtn').addEventListener('click', cancelLessonEdit);
+document.getElementById('f_rate').addEventListener('input', renderModalLessons);
+
+window.openModal = function(id=null){
+  editingId = id;
+  editingLessonId = null;
+  const overlay = document.getElementById('overlay');
+  const form = document.getElementById('instructorForm');
+  form.reset();
+  document.getElementById('sched_branch').innerHTML = BRANCHES.map(b=>`<option value="${b}">${escapeHtml(branchLabel(b))}</option>`).join('');
+  document.getElementById('addLessonBtn').textContent = t('btn_add');
+  document.getElementById('addLessonBtn').classList.remove('editing');
+  document.getElementById('cancelLessonEditBtn').style.display = 'none';
+  if (id){
+    const inst = instructors.find(i=>i.id===id);
+    document.getElementById('modalTitle').textContent = t('modal_edit_instructor');
+    document.getElementById('f_name').value = inst.name || '';
+    document.getElementById('f_country').value = inst.country || '';
+    document.getElementById('f_status').value = inst.status || 'active';
+    document.getElementById('f_rate').value = inst.rate || '';
+    document.getElementById('f_email').value = inst.email || '';
+    document.getElementById('f_phone').value = inst.phone || '';
+    document.getElementById('f_experience').value = inst.experience || '';
+    document.getElementById('f_rating').value = inst.rating || 5;
+    document.getElementById('f_notes').value = inst.notes || '';
+    buildCheckGroups(inst.specialties||[], inst.days||[]);
+    modalLessons = [...(inst.lessons||[])];
+  } else {
+    document.getElementById('modalTitle').textContent = t('modal_add_instructor');
+    document.getElementById('f_status').value = 'active';
+    document.getElementById('f_rating').value = 5;
+    buildCheckGroups([], []);
+    modalLessons = [];
+  }
+  renderModalLessons();
+  overlay.classList.add('show');
+};
+
+function closeModal(){
+  document.getElementById('overlay').classList.remove('show');
+  editingId = null;
+}
+
+document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+document.getElementById('cancelBtn').addEventListener('click', closeModal);
+document.getElementById('addBtn').addEventListener('click', ()=>openModal(null));
+document.getElementById('overlay').addEventListener('click', (e)=>{
+  if (e.target.id === 'overlay') closeModal();
+});
+
+document.getElementById('instructorForm').addEventListener('submit', async (e)=>{
+  e.preventDefault();
+  const specialties = Array.from(document.querySelectorAll('.chip-check.checked')).map(el=>el.dataset.value);
+  const days = Array.from(document.querySelectorAll('.day-check.checked')).map(el=>el.dataset.value);
+  const data = {
+    name: document.getElementById('f_name').value.trim(),
+    country: document.getElementById('f_country').value.trim(),
+    status: document.getElementById('f_status').value,
+    rate: Number(document.getElementById('f_rate').value) || 0,
+    email: document.getElementById('f_email').value.trim(),
+    phone: document.getElementById('f_phone').value.trim(),
+    experience: Number(document.getElementById('f_experience').value) || 0,
+    rating: Number(document.getElementById('f_rating').value) || 0,
+    specialties, days,
+    lessons: modalLessons,
+    notes: document.getElementById('f_notes').value.trim()
+  };
+  if (!data.name) return;
+
+  if (editingId){
+    const idx = instructors.findIndex(i=>i.id===editingId);
+    instructors[idx] = {...instructors[idx], ...data};
+  } else {
+    instructors.push({id: crypto.randomUUID(), ...data});
+  }
+  await saveData();
+  closeModal();
+  render();
+});
+
+window.deleteInstructor = async function(id){
+  if (!confirm(t('confirm_delete_instructor'))) return;
+  instructors = instructors.filter(i=>i.id!==id);
+  await saveData();
+  render();
+};
+
+document.getElementById('searchInput').addEventListener('input', render);
+document.getElementById('specialtyFilter').addEventListener('change', render);
+document.getElementById('branchFilter').addEventListener('change', render);
+
+window.quickDeleteLesson = async function(instructorId, lessonId){
+  const inst = instructors.find(i=>i.id===instructorId);
+  if (!inst) return;
+  inst.lessons = (inst.lessons||[]).filter(l=>l.id!==lessonId);
+  await saveData();
+  render();
+};
+
+loadData();
+</script>
+</body>
+</html>
